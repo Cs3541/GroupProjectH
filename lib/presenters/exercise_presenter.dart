@@ -59,6 +59,16 @@ class ExercisePresenter {
     return List.unmodifiable(_exercises);
   }
 
+  Exercise? addExercise(String name, String category) {
+    final id = name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_');
+    if (getExerciseById(id) != null) return null;
+
+    final exercise = Exercise(id: id, name: name.trim(), category: category);
+    _exercises.add(exercise);
+    _collection.doc(exercise.id).set(exercise.toMap());
+    return exercise;
+  }
+
   Exercise? getExerciseById(String id) {
     for (final exercise in _exercises) {
       if (exercise.id == id) {
