@@ -21,6 +21,8 @@ class ExerciseEntry {
 }
 
 class Workout {
+  // Unique ID so photos (and later Firestore) can point to this workout
+  final String id;
   final String name;
   final DateTime date;
   final List<ExerciseEntry> exercises;
@@ -28,6 +30,7 @@ class Workout {
   final Duration duration;
 
   const Workout({
+    required this.id,
     required this.name,
     required this.date,
     this.exercises = const [],

@@ -10,6 +10,8 @@ import '../utils/workout_format.dart';
 import 'exercise_list_screen.dart';
 import 'widgets/active_set_row.dart';
 import 'widgets/rest_timer_bar.dart';
+import '../presenters/photo_presenter.dart';
+import 'photo_upload_screen.dart';
 
 enum _ExerciseAction { swap, remove }
 
@@ -109,8 +111,38 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
           );
     if (!ok || !mounted) return;
 
-    _presenter.finish();
-    Navigator.pop(context);
+    final saved = _presenter.finish();
+
+    // Grab these before leaving the screen
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    navigator.pop();
+
+    // Offer to attach a photo to the workout that was just saved
+    if (saved != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text('Workout saved!'),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'Add photo',
+            onPressed: () {
+              navigator.push(
+                MaterialPageRoute(
+                  builder: (_) => PhotoUploadScreen(
+                    presenter: PhotoPresenter.instance,
+                    workoutId: saved.id,
+                    workoutName: saved.name,
+                    workoutDate: saved.date,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _discard() async {

@@ -13,32 +13,43 @@ class StepPresenter extends ChangeNotifier {
 
   StreamSubscription<StepCount>? _subscription;
 
+  bool _starting = false;
+
   int get steps => _model.steps;
 
   String? errorMessage;
 
   Future<void> startTracking() async {
-    if (_subscription != null) return;
+    if (_subscription != null || _starting) return;
+    _starting = true;
 
-    final permission = await Permission.activityRecognition.request();
+    try {
+      final permission = await Permission.activityRecognition.request();
 
-    if (!permission.isGranted) {
-      errorMessage = 'Activity recognition permission required';
+      if (!permission.isGranted) {
+        errorMessage = 'Activity recognition permission required';
+        notifyListeners();
+        return;
+      }
+
+      _subscription = Pedometer.stepCountStream.listen(
+        (StepCount event) {
+          _model.updateSteps(event.steps);
+          errorMessage = null;
+          notifyListeners();
+        },
+        onError: (error) {
+          errorMessage = 'Step counter unavailable';
+          notifyListeners();
+        },
+        cancelOnError: false,
+      );
+    } catch (e) {
+      errorMessage = 'Step counter unavailable';
       notifyListeners();
-      return;
+    } finally {
+      _starting = false;
     }
-
-    _subscription = Pedometer.stepCountStream.listen(
-      (StepCount event) {
-        _model.updateSteps(event.steps);
-        errorMessage = null;
-        notifyListeners();
-      },
-      onError: (error) {
-        errorMessage = 'Step counter unavailable';
-        notifyListeners();
-      },
-    );
   }
 
   @override

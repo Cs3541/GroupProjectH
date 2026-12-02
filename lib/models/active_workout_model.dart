@@ -1,3 +1,4 @@
+import 'package:uuid/uuid.dart';
 import 'workout_model.dart';
 
 class ActiveSet {
@@ -59,6 +60,7 @@ class ActiveWorkout {
       }
     }
     return Workout(
+      id: const Uuid().v4(),
       name: name,
       date: startedAt,
       exercises: entries,
