@@ -1,4 +1,6 @@
+import '../presenters/achievement_presenter.dart';
 import '../presenters/photo_presenter.dart';
+import 'achievements_screen.dart';
 import 'photo_upload_screen.dart';
 import 'photo_gallery_screen.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +11,6 @@ import '../presenters/workout_presenter.dart';
 import '../utils/format.dart';
 
 
-// Main Progress Screen
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
 
@@ -20,9 +21,16 @@ class ProgressScreen extends StatefulWidget {
 class _ProgressScreenState extends State<ProgressScreen> {
   final ProgressPresenter _presenter = ProgressPresenter();
 
-  final PhotoPresenter _photoPresenter = PhotoPresenter();
+  final PhotoPresenter _photoPresenter = PhotoPresenter.instance;
 
   ProgressRange _range = ProgressRange.threeMonths;
+
+  @override
+  void initState() {
+    super.initState();
+    _photoPresenter.loadPhotos();
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +51,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
             children: [
 
-              // Progress range selector
               SegmentedButton<ProgressRange>(
                 segments: [
                   for (final r in ProgressRange.values)
@@ -64,7 +71,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
               const SizedBox(height: 16),
 
-              // Total volume chart
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -110,27 +116,18 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
               const SizedBox(height: 16),
 
-              // Progress summary
               if (points.length >= 2)
                 _SummaryRow(points: points),
 
               const SizedBox(height: 16),
 
-              // Progress photos
               _PhotosCard(
                 presenter: _photoPresenter,
               ),
 
               const SizedBox(height: 16),
 
-              // Personal records
-              const Card(
-                child: ListTile(
-                  leading: Icon(Icons.emoji_events),
-                  title: Text('Personal records'),
-                  subtitle: Text('Coming soon'),
-                ),
-              ),
+              const _AchievementsCard(),
             ],
           );
         },
@@ -139,7 +136,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 }
 
-// Progress Summary
 class _SummaryRow extends StatelessWidget {
   final List<ProgressPoint> points;
 
@@ -179,7 +175,6 @@ class _SummaryRow extends StatelessWidget {
   }
 }
 
-// Individual Summary Statistic
 class _MiniStat extends StatelessWidget {
   final String label;
   final String value;
@@ -223,7 +218,6 @@ class _MiniStat extends StatelessWidget {
   }
 }
 
-// Progress Line Chart
 class _LineChart extends StatelessWidget {
   final List<ProgressPoint> points;
 
@@ -246,7 +240,6 @@ class _LineChart extends StatelessWidget {
   }
 }
 
-// Line Chart Painter
 class _LineChartPainter extends CustomPainter {
   final List<ProgressPoint> points;
 
@@ -266,7 +259,6 @@ class _LineChartPainter extends CustomPainter {
   static const double _top = 8;
   static const double _bottom = 24;
 
-  // Draw chart text
   void _drawText(
     Canvas canvas,
     String text,
@@ -308,7 +300,6 @@ class _LineChartPainter extends CustomPainter {
       size.height - _bottom,
     );
 
-    // Calculate Y range
     var minY = points
         .map((p) => p.value)
         .reduce((a, b) => a < b ? a : b);
@@ -337,7 +328,6 @@ class _LineChartPainter extends CustomPainter {
         ? 1.0
         : (maxX - minX);
 
-    // Convert data points into chart coordinates
     Offset toOffset(ProgressPoint p) {
       final x = points.length == 1
           ? chart.center.dx
@@ -354,7 +344,6 @@ class _LineChartPainter extends CustomPainter {
       return Offset(x, y);
     }
 
-    // Horizontal grid lines and Y labels
     final gridPaint = Paint()
       ..color = gridColor
       ..strokeWidth = 1;
@@ -378,7 +367,6 @@ class _LineChartPainter extends CustomPainter {
       );
     }
 
-    // Draw line connecting points
     final path = Path();
 
     for (var i = 0; i < points.length; i++) {
@@ -400,7 +388,6 @@ class _LineChartPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
 
-    // Draw data point circles
     final dotPaint = Paint()
       ..color = lineColor;
 
@@ -412,7 +399,6 @@ class _LineChartPainter extends CustomPainter {
       );
     }
 
-    // X-axis date labels
     if (points.length == 1) {
       _drawText(
         canvas,
@@ -444,7 +430,6 @@ class _LineChartPainter extends CustomPainter {
   }
 }
 
-// Progress Photo Card
 class _PhotosCard extends StatefulWidget {
   final PhotoPresenter presenter;
 
@@ -458,7 +443,6 @@ class _PhotosCard extends StatefulWidget {
 
 class _PhotosCardState extends State<_PhotosCard> {
 
-  // Open photo upload screen
   Future<void> openUploadScreen() async {
     await Navigator.push(
       context,
@@ -474,7 +458,6 @@ class _PhotosCardState extends State<_PhotosCard> {
     }
   }
 
-  // Open photo gallery
   void openGalleryScreen() {
     Navigator.push(
       context,
@@ -488,6 +471,13 @@ class _PhotosCardState extends State<_PhotosCard> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.presenter,
+      builder: (context, _) => _buildCard(context),
+    );
+  }
+
+  Widget _buildCard(BuildContext context) {
     final count = widget.presenter.getAllPhotos().length;
 
     return Card(
@@ -523,7 +513,6 @@ class _PhotosCardState extends State<_PhotosCard> {
             Row(
               children: [
 
-                // Add photo button
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: openUploadScreen,
@@ -534,7 +523,6 @@ class _PhotosCardState extends State<_PhotosCard> {
 
                 const SizedBox(width: 12),
 
-                // Gallery button
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: count == 0
@@ -551,6 +539,131 @@ class _PhotosCardState extends State<_PhotosCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AchievementsCard extends StatelessWidget {
+  const _AchievementsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final presenter = AchievementPresenter();
+
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        WorkoutPresenter.instance,
+        PhotoPresenter.instance,
+      ]),
+      builder: (context, _) {
+        final badges = presenter.badges();
+        final records = presenter.personalRecords().take(3).toList();
+
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Achievements',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                LevelCard(presenter: presenter),
+
+                const SizedBox(height: 12),
+
+                Text(
+                  '${presenter.earnedBadgeCount} of ${badges.length} badges earned',
+                  style: const TextStyle(fontSize: 12),
+                ),
+
+                const SizedBox(height: 8),
+
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final badge in badges)
+                      Tooltip(
+                        message: badge.name,
+                        child: CircleAvatar(
+                          radius: 18,
+                          backgroundColor: badge.earned
+                              ? Colors.amber
+                              : Colors.grey.shade300,
+                          child: Icon(
+                            badge.icon,
+                            size: 18,
+                            color: badge.earned ? Colors.white : Colors.grey,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Personal records',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 4),
+
+                if (records.isEmpty)
+                  const Text(
+                    'Finish a workout to set your first PR.',
+                    style: TextStyle(fontSize: 12),
+                  )
+                else
+                  for (final record in records)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.emoji_events,
+                            size: 18,
+                            color: Colors.amber,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(record.exerciseName)),
+                          Text(
+                            '${compactNumber(record.weight)} × ${record.reps}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                const SizedBox(height: 8),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AchievementsScreen(),
+                      ),
+                    ),
+                    child: const Text('View all'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

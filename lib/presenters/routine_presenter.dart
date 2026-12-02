@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../models/routine_exercise_model.dart';
 import '../models/routine_model.dart';
 import 'package:uuid/uuid.dart';
@@ -6,6 +7,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 class RoutinePresenter {
   static final List<Routine> _routines = [];
+  static final _RoutineChanges _changes = _RoutineChanges();
+  static Listenable get changes => _changes;
 
   // users/{uid}/routines/{routineId}
   static CollectionReference<Map<String, dynamic>> get _collection =>
@@ -36,12 +39,14 @@ class RoutinePresenter {
     final routine = Routine(id: id, name: name.trim(), exercises: []);
     _routines.add(routine);
     _save(routine);
+    _changes.changed();
     return routine;
   }
 
   void deleteRoutine(String id) {
     _routines.removeWhere((routine) => routine.id == id);
     _collection.doc(id).delete();
+    _changes.changed();
   }
 
   RoutineExercise? addExerciseToRoutine(
@@ -69,6 +74,7 @@ class RoutinePresenter {
     );
     routine.exercises.add(routineExercise);
     _save(routine);
+    _changes.changed();
     return routineExercise;
   }
 
@@ -78,6 +84,7 @@ class RoutinePresenter {
     routine.days.clear();
     routine.days.addAll(days);
     _save(routine);
+    _changes.changed();
   }
 
   List<Routine> getRoutinesForDay(int weekday) {
@@ -100,4 +107,8 @@ class RoutinePresenter {
 
     return null;
   }
+}
+
+class _RoutineChanges extends ChangeNotifier {
+  void changed() => notifyListeners();
 }

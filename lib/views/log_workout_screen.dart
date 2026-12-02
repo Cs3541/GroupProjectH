@@ -5,6 +5,7 @@ import '../presenters/workout_presenter.dart';
 import '../utils/format.dart';
 import '../utils/workout_format.dart';
 import 'start_workout_sheet.dart';
+import 'workout_detail_screen.dart';
 
 class LogWorkoutScreen extends StatelessWidget {
   const LogWorkoutScreen({super.key});
@@ -51,6 +52,13 @@ class LogWorkoutScreen extends StatelessWidget {
                               : '';
                           return ListTile(
                             leading: const Icon(Icons.fitness_center),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => WorkoutDetailScreen(workout: w),
+                              ),
+                            ),
                             title: Text(w.name),
                             subtitle: Text(
                               '${shortDate(w.date)} • ${w.exercises.length} exercise(s) '

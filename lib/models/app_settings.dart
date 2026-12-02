@@ -38,7 +38,6 @@ extension ColorblindModeInfo on ColorblindMode {
     }
   }
 
-  /// True when this mode replaces the user's chosen theme color.
   bool get overridesPalette =>
       this == ColorblindMode.protanopia ||
       this == ColorblindMode.deuteranopia ||
@@ -55,7 +54,7 @@ const List<String> kFontOptions = [
 ];
 
 const List<Color> kThemeColorOptions = [
-  Color(0xFF9552DC), // original app purple
+  Color(0xFF9552DC),
   Color(0xFF1E88E5),
   Color(0xFF00897B),
   Color(0xFF43A047),
@@ -71,10 +70,8 @@ class AppSettings {
   final int seedColorValue;
   final ColorblindMode colorblindMode;
 
-  /// true = simple logging (essentials only), false = detailed logging.
   final bool simpleLogging;
 
-  /// Multiplier applied on top of the system text size.
   final double textScale;
 
   const AppSettings({

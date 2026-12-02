@@ -4,18 +4,52 @@ import 'presenters/routine_presenter.dart';
 import 'presenters/workout_presenter.dart';
 import 'presenters/step_presenter.dart';
 import 'widgets/weekly_calendar.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
 
   const HomeScreen({super.key, required this.onNavigate});
 
   @override
-  Widget build(BuildContext context) {
-    final workouts = WorkoutPresenter.instance;
-    final routines = RoutinePresenter();
-    final steps = StepPresenter.instance;
+  State<HomeScreen> createState() => _HomeScreenState();
+}
 
+class _HomeScreenState extends State<HomeScreen> {
+  final workouts = WorkoutPresenter.instance;
+  final routines = RoutinePresenter();
+  final steps = StepPresenter.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    steps.startTracking();
+  }
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    final timeOfDay = hour < 12
+        ? 'Good morning'
+        : hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+
+    final user = FirebaseAuth.instance.currentUser;
+    final displayName = user?.displayName;
+    final email = user?.email;
+
+    String? name;
+    if (displayName != null && displayName.trim().isNotEmpty) {
+      name = displayName.trim();
+    } else if (email != null && email.contains('@')) {
+      name = email.split('@').first;
+    }
+
+    return name == null ? '$timeOfDay!' : '$timeOfDay, $name!';
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -26,26 +60,25 @@ class HomeScreen extends StatelessWidget {
       ),
 
       body: ListenableBuilder(
-        listenable: workouts,
+        listenable: Listenable.merge([
+          workouts,
+          steps,
+          RoutinePresenter.changes,
+        ]),
         builder: (context, _) {
-          return ListenableBuilder(
-            listenable: steps,
-            builder: (context, _) {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const Text(
-                    'Hello (name)!',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
+                    Text(
+                      _greeting(),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
                     ),
                     textAlign: TextAlign.center,
                   ),
-
                   const SizedBox(height: 20),
 
-                  // Workout statistics
                   Row(
                     children: [
                       _StatCard(
@@ -65,12 +98,10 @@ class HomeScreen extends StatelessWidget {
 
                   const SizedBox(height: 20),
 
-                  // Weekly calendar
                   WeeklyCalendar(workouts: workouts),
 
                   const SizedBox(height: 20),
 
-                  // Pedometer step count
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(20),
@@ -105,6 +136,18 @@ class HomeScreen extends StatelessWidget {
                             'Steps',
                             style: TextStyle(fontSize: 14),
                           ),
+
+                          if (steps.errorMessage != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              steps.errorMessage!,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.red,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -113,7 +156,7 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 24),
 
                   ElevatedButton.icon(
-                    onPressed: () => onNavigate(1),
+                    onPressed: () => widget.onNavigate(1),
                     icon: const Icon(Icons.fitness_center),
                     label: const Text('Log Workout'),
                   ),
@@ -121,7 +164,7 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 12),
 
                   ElevatedButton.icon(
-                    onPressed: () => onNavigate(2),
+                    onPressed: () => widget.onNavigate(2),
                     icon: const Icon(Icons.list_alt),
                     label: const Text('Routines'),
                   ),
@@ -129,14 +172,12 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 12),
 
                   ElevatedButton.icon(
-                    onPressed: () => onNavigate(3),
+                    onPressed: () => widget.onNavigate(3),
                     icon: const Icon(Icons.show_chart),
                     label: const Text('View Progress'),
                   ),
                 ],
               );
-            },
-          );
         },
       ),
     );
