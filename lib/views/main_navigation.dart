@@ -3,6 +3,8 @@ import '../home_screen.dart';
 import 'log_workout_screen.dart';
 import 'routine_list_screen.dart';
 import 'progress_screen.dart';
+import '../presenters/routine_presenter.dart';
+import '../presenters/exercise_presenter.dart';
 import 'settings_Screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
@@ -15,6 +17,11 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
 
+  late final Future<void> _loadData = Future.wait([
+    RoutinePresenter.loadRoutines(),
+    ExercisePresenter.loadExercises(),
+  ]);
+
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
@@ -23,6 +30,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: _loadData,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(child: Text('Failed to load data: ${snapshot.error}')),
+          );
+        }
+        return _buildScaffold();
+      },
+    );
+  }
+
+  Widget _buildScaffold() {
     return Scaffold(
       body: IndexedStack(
         index: _selectedIndex,

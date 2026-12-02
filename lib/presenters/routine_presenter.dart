@@ -2,11 +2,32 @@ import 'package:flutter/foundation.dart';
 import '../models/routine_exercise_model.dart';
 import '../models/routine_model.dart';
 import 'package:uuid/uuid.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class RoutinePresenter {
   static final List<Routine> _routines = [];
   static final _RoutineChanges _changes = _RoutineChanges();
   static Listenable get changes => _changes;
+
+  // users/{uid}/routines/{routineId}
+  static CollectionReference<Map<String, dynamic>> get _collection =>
+      FirebaseFirestore.instance
+          .collection('users')
+          .doc(FirebaseAuth.instance.currentUser!.uid)
+          .collection('routines');
+
+  // Loads the current user's routines from Firestore into the local cache.
+  static Future<void> loadRoutines() async {
+    final snapshot = await _collection.get();
+    _routines
+      ..clear()
+      ..addAll(snapshot.docs.map((doc) => Routine.fromMap(doc.data())));
+  }
+
+  static void _save(Routine routine) {
+    _collection.doc(routine.id).set(routine.toMap());
+  }
 
   List<Routine> getAllRoutines() {
     return List.unmodifiable(_routines);
@@ -17,12 +38,14 @@ class RoutinePresenter {
 
     final routine = Routine(id: id, name: name.trim(), exercises: []);
     _routines.add(routine);
+    _save(routine);
     _changes.changed();
     return routine;
   }
 
   void deleteRoutine(String id) {
     _routines.removeWhere((routine) => routine.id == id);
+    _collection.doc(id).delete();
     _changes.changed();
   }
 
@@ -50,6 +73,7 @@ class RoutinePresenter {
       goalDistance: goalDistance,
     );
     routine.exercises.add(routineExercise);
+    _save(routine);
     _changes.changed();
     return routineExercise;
   }
@@ -59,6 +83,7 @@ class RoutinePresenter {
     if (routine == null) return;
     routine.days.clear();
     routine.days.addAll(days);
+    _save(routine);
     _changes.changed();
   }
 
