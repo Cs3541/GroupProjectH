@@ -3,8 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_settings.dart';
 
-/// Holds the current [AppSettings], notifies the UI on change, and persists
-/// to the device. Use `SettingsPresenter.instance` anywhere in the app.
 class SettingsPresenter extends ChangeNotifier {
   SettingsPresenter._();
   static final SettingsPresenter instance = SettingsPresenter._();
@@ -21,7 +19,6 @@ class SettingsPresenter extends ChangeNotifier {
   AppSettings get settings => _settings;
   bool get isSimpleLogging => _settings.simpleLogging;
 
-  /// Call once in main() before runApp.
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     _prefs = prefs;
@@ -62,7 +59,7 @@ class SettingsPresenter extends ChangeNotifier {
 
   Future<void> _update(AppSettings next) async {
     _settings = next;
-    notifyListeners(); // update UI immediately, save after
+    notifyListeners();
     final prefs = _prefs;
     if (prefs == null) return;
     await prefs.setString(_kFont, next.fontFamily);

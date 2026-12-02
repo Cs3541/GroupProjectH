@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../presenters/settings_presenter.dart';
 
-/// Quick Simple/Detailed switch. Drop it into the active workout or log
-/// workout screens (e.g. in the AppBar actions or at the top of the body).
 class LoggingModeToggle extends StatelessWidget {
   const LoggingModeToggle({super.key});
 
