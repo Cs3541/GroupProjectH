@@ -4,6 +4,7 @@ import 'presenters/routine_presenter.dart';
 import 'presenters/workout_presenter.dart';
 import 'presenters/step_presenter.dart';
 import 'widgets/weekly_calendar.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onNavigate;
@@ -23,6 +24,28 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     steps.startTracking();
+  }
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    final timeOfDay = hour < 12
+        ? 'Good morning'
+        : hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+
+    final user = FirebaseAuth.instance.currentUser;
+    final displayName = user?.displayName;
+    final email = user?.email;
+
+    String? name;
+    if (displayName != null && displayName.trim().isNotEmpty) {
+      name = displayName.trim();
+    } else if (email != null && email.contains('@')) {
+      name = email.split('@').first;
+    }
+
+    return name == null ? '$timeOfDay!' : '$timeOfDay, $name!';
   }
 
   @override
@@ -46,15 +69,14 @@ class _HomeScreenState extends State<HomeScreen> {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const Text(
-                    'Hello (name)!',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
+                    Text(
+                      _greeting(),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
                     ),
                     textAlign: TextAlign.center,
                   ),
-
                   const SizedBox(height: 20),
 
                   Row(
