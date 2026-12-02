@@ -1,7 +1,6 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import '../presenters/photo_presenter.dart';
+import '../presenters/workout_presenter.dart';
 
 class PhotoGalleryScreen extends StatefulWidget {
   final PhotoPresenter presenter;
@@ -20,19 +19,48 @@ class _PhotoGalleryScreenState
     extends State<PhotoGalleryScreen> {
 
   @override
-  Widget build(BuildContext context) {
-    final photos = widget.presenter.getPhotosNewestFirst();
+  void initState() {
+    super.initState();
+    widget.presenter.loadPhotos();
+  }
 
+  String? _workoutName(String? workoutId) {
+    if (workoutId == null) return null;
+    for (final workout in WorkoutPresenter.instance.workouts) {
+      if (workout.id == workoutId) return workout.name;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Progress Photos'),
       ),
 
-      body: photos.isEmpty
-          ? const Center(
-              child: Text('No progress photos yet.'),
-            )
-          : ListView.builder(
+      body: ListenableBuilder(
+        listenable: widget.presenter,
+        builder: (context, _) {
+          final presenter = widget.presenter;
+          final photos = presenter.getPhotosNewestFirst();
+
+          if (presenter.isLoading && photos.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (photos.isEmpty) {
+            return Center(
+              child: Text(
+                presenter.errorMessage ?? 'No progress photos yet.',
+                textAlign: TextAlign.center,
+              ),
+            );
+          }
+
+          return RefreshIndicator(
+            onRefresh: () => presenter.loadPhotos(force: true),
+            child: ListView.builder(
               itemCount: photos.length,
 
               itemBuilder: (context, index) {
@@ -42,36 +70,40 @@ class _PhotoGalleryScreenState
                   children: [
                     const SizedBox(height: 16),
 
-                    FutureBuilder<Uint8List>(
-                      key: ValueKey(photo.path),
-
-                      future: XFile(photo.path).readAsBytes(),
-
-                      builder: (context, snapshot) {
-                        if (snapshot.hasError) {
-                          return const Text(
-                            'Could not load photo',
+                    if (photo.url == null)
+                      const Text('Could not load photo')
+                    else
+                      Image.network(
+                        photo.url!,
+                        width: 250,
+                        height: 250,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, progress) {
+                          if (progress == null) return child;
+                          return const SizedBox(
+                            width: 250,
+                            height: 250,
+                            child: Center(
+                              child: CircularProgressIndicator(),
+                            ),
                           );
-                        }
-
-                        if (!snapshot.hasData) {
-                          return const CircularProgressIndicator();
-                        }
-
-                        return Image.memory(
-                          snapshot.data!,
-                          width: 250,
-                          height: 250,
-                          fit: BoxFit.cover,
-                        );
-                      },
-                    ),
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Text('Could not load photo');
+                        },
+                      ),
 
                     const SizedBox(height: 8),
 
                     Text(
                       '${photo.dateTaken.month}/${photo.dateTaken.day}/${photo.dateTaken.year}',
                     ),
+
+                    if (_workoutName(photo.workoutId) != null)
+                      Text(
+                        'Workout: ${_workoutName(photo.workoutId)}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
 
                     IconButton(
                       icon: Icon(
@@ -85,9 +117,7 @@ class _PhotoGalleryScreenState
                       ),
 
                       onPressed: () {
-                        setState(() {
-                          widget.presenter.toggleFavorite(photo);
-                        });
+                        presenter.toggleFavorite(photo);
                       },
                     ),
 
@@ -96,6 +126,9 @@ class _PhotoGalleryScreenState
                 );
               },
             ),
+          );
+        },
+      ),
     );
   }
 }

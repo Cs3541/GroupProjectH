@@ -44,7 +44,7 @@ class _SignupScreenState extends State<SignupScreen> {
     final error = await _presenter.signUp(
       _emailController.text.trim(),
       password,
-    );
+    ); if (!mounted) return;
 
     if (!mounted) return;
 

@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import '../models/routine_exercise_model.dart';
 import '../models/routine_model.dart';
 import 'package:uuid/uuid.dart';
 
 class RoutinePresenter {
   static final List<Routine> _routines = [];
+  static final _RoutineChanges _changes = _RoutineChanges();
+  static Listenable get changes => _changes;
 
   List<Routine> getAllRoutines() {
     return List.unmodifiable(_routines);
@@ -14,11 +17,13 @@ class RoutinePresenter {
 
     final routine = Routine(id: id, name: name.trim(), exercises: []);
     _routines.add(routine);
+    _changes.changed();
     return routine;
   }
 
   void deleteRoutine(String id) {
     _routines.removeWhere((routine) => routine.id == id);
+    _changes.changed();
   }
 
   RoutineExercise? addExerciseToRoutine(
@@ -45,6 +50,7 @@ class RoutinePresenter {
       goalDistance: goalDistance,
     );
     routine.exercises.add(routineExercise);
+    _changes.changed();
     return routineExercise;
   }
 
@@ -53,6 +59,7 @@ class RoutinePresenter {
     if (routine == null) return;
     routine.days.clear();
     routine.days.addAll(days);
+    _changes.changed();
   }
 
   List<Routine> getRoutinesForDay(int weekday) {
@@ -75,4 +82,8 @@ class RoutinePresenter {
 
     return null;
   }
+}
+
+class _RoutineChanges extends ChangeNotifier {
+  void changed() => notifyListeners();
 }

@@ -21,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final error = await _presenter.login(
       _emailController.text.trim(),
       _passwordController.text.trim(),
-    );
+    ); if (!mounted) return;
 
     if (error != null) {
       setState(() => _errorMessage = error);
