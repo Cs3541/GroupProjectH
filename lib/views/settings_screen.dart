@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
 import '../models/app_settings.dart';
+import '../presenters/auth_presenter.dart';
 import '../presenters/settings_presenter.dart';
+import 'login_screen.dart';
+
+final _authPresenter = AuthPresenter();
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -23,7 +27,7 @@ class SettingsScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.only(bottom: 32),
             children: [
-              // ---------- Workout logging ----------
+
               const _SectionHeader('Workout logging'),
               SwitchListTile(
                 secondary: const Icon(Icons.bolt),
@@ -37,7 +41,6 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: presenter.setSimpleLogging,
               ),
 
-              // ---------- Appearance ----------
               const _SectionHeader('Font'),
               for (final family in kFontOptions)
                 ListTile(
@@ -106,7 +109,6 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
 
-              // ---------- Accessibility ----------
               const _SectionHeader('Colorblindness'),
               for (final mode in ColorblindMode.values)
                 ListTile(
@@ -123,6 +125,22 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => presenter.setColorblindMode(mode),
                 ),
 
+
+              const _SectionHeader('Account'),
+              ListTile(
+                leading: const Icon(Icons.person),
+                title: Text(_authPresenter.getCurrentUserEmail() ?? 'Signed in'),
+                subtitle: const Text('Signed in'),
+              ),
+              ListTile(
+                leading: Icon(Icons.logout, color: theme.colorScheme.error),
+                title: Text(
+                  'Sign out',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                onTap: () => _confirmSignOut(context),
+              ),
+
               const SizedBox(height: 16),
               Center(
                 child: TextButton.icon(
@@ -135,6 +153,37 @@ class SettingsScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text('You will need to log in again to use the app.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    await _authPresenter.logout();
+
+    if (!context.mounted) return;
+
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
     );
   }
 }
@@ -193,7 +242,7 @@ class _ColorSwatch extends StatelessWidget {
                   : Colors.black26,
             ),
           ),
-          // A check mark, so selection isn't shown by color alone.
+
           child: selected
               ? const Icon(Icons.check, color: Colors.white)
               : null,
